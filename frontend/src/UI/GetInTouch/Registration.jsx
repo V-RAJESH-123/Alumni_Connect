@@ -43,8 +43,8 @@ const Registration = () => {
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (e.target.name === 'jntuId') {
-      if (!/^(1[1-9]|2[0-9])34[15]A(01|02|03|05|08|12|45|42|34)[1-9][1-9a-zA-Z]$/.test(e.target.value)) {
-        setError('Invalid JNTU ID. Ensure it follows the specified format: e.g., 113415A01A.');
+      if (!/^[0-9a-zA-Z]+$/.test(e.target.value) && e.target.value !== '') {
+        setError('JNTU ID can only contain numbers and alphabets.');
       } else {
         setError('');
       }
