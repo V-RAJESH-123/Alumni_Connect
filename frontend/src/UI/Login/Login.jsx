@@ -4,7 +4,7 @@ import gmrit from '../../assets/logo.jpg';
 import { RiEyeCloseFill } from 'react-icons/ri';
 import { FaRegEye } from 'react-icons/fa';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
@@ -79,7 +79,7 @@ const Login = () => {
                                 <div>
                                     <div className="flex items-center justify-between">
                                         <label htmlFor="" className="text-base font-medium text-gray-900"> Password </label>
-                                        <a href="#" title="" className="text-sm font-semibold text-black hover:underline"> Forgot password? </a>
+                                        <Link to="/forgot-password" className="text-sm font-semibold text-black hover:underline"> Forgot password? </Link>
                                     </div>
                                     <div className="mt-2">
                                         <div className="flex items-center border border-gray-400 rounded-md">

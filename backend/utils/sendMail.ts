@@ -5,9 +5,10 @@ interface EmailOptions {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
-export async function sendEmail(options: EmailOptions): Promise<void> {
+export async function sendEmail(options: EmailOptions): Promise<any> {
   console.log(options, process.env.MAIL, process.env.PASSWORD);
 
   const transporter = nodemailer.createTransport({
@@ -26,8 +27,15 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
     to: options.to,
     subject: options.subject,
     text: options.text,
+    html: options.html,
   };
 
-  await transporter.sendMail(mailOptions);
-  console.log("Email sent successfully");
+  try {
+    const result = await transporter.sendMail(mailOptions);
+    console.log("Email sent successfully", result);
+    return result;
+  } catch (error) {
+    console.error("Email sending failed:", error);
+    throw error;
+  }
 }

@@ -62,10 +62,12 @@ router.post(
 
 // ================= Authentication Routes =====================
 
-// Forgot Password Routes
-router.post("/forgot-password", forgotPasswordController.forgotPassword);
-router.post("/reset-password", forgotPasswordController.resetPassword);
-router.get("/verify-reset-token/:token", forgotPasswordController.verifyResetToken);
+// Password Reset Routes
+import * as passwordResetController from "../controllers/passwordResetController";
+
+router.post("/forgot-password", passwordResetController.forgotPassword);
+router.post("/verify-otp", passwordResetController.verifyOTP);
+router.post("/reset-password", passwordResetController.resetPassword);
 
 // Change Password (for logged-in users)
 router.put(

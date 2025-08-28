@@ -4,7 +4,27 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendMail";
 
-// Generate password reset token
+// In-memory OTP storage (for production, use Redis or database)
+interface OTPData {
+  email: string;
+  otp: string;
+  expiry: Date;
+}
+
+const otpStore = new Map<string, OTPData>();
+
+// Generate 6-digit OTP
+const generateOTP = (): string => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+// Store OTP with expiry
+const storeOTP = (email: string, otp: string): void => {
+  const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  otpStore.set(email, { email, otp, expiry });
+};
+
+// Generate OTP and send email directly from backend
 export const forgotPassword = async (req: Request, res: Response) => {
   const { email } = req.body;
 
@@ -20,42 +40,26 @@ export const forgotPassword = async (req: Request, res: Response) => {
     );
 
     if (!user || (user as any[]).length === 0) {
-      // Don't reveal if email exists or not for security
-      return res.status(200).json({ 
-        message: "If the email exists in our system, you will receive a password reset link." 
+      return res.status(404).json({ 
+        message: "Email not found in our system" 
       });
     }
 
-    const userData = (user as any[])[0];
-    
-    // Generate reset token
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour from now
+    // Generate OTP
+    const otp = generateOTP();
+    storeOTP(email, otp);
 
-    // Store reset token in database
-    await db.query(
-      "UPDATE login SET reset_token = ?, reset_token_expiry = ? WHERE username = ?",
-      [resetToken, resetTokenExpiry, email]
-    );
-
-    // Send reset email
-    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${resetToken}`;
-    
+    // Send OTP email directly from backend
     const mailOptions = {
       to: email,
-      subject: "Password Reset Request - Alumni Portal",
-      text: `Password Reset Request\n\nYou have requested to reset your password. Please visit the following link to reset your password:\n\n${resetUrl}\n\nThis link will expire in 1 hour.\n\nIf you didn't request this password reset, please ignore this email.\n\nAlumni Portal - GMRIT`,
+      subject: "Password Reset OTP - Alumni Portal",
+      text: `Your OTP for password reset is: ${otp}. This OTP will expire in 10 minutes.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #295F98;">Password Reset Request</h2>
+          <h2 style="color: #295F98;">Password Reset OTP</h2>
           <p>Hello,</p>
-          <p>You have requested to reset your password for the Alumni Portal. Click the button below to reset your password:</p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${resetUrl}" style="background-color: #295F98; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">Reset Password</a>
-          </div>
-          <p>Or copy and paste this link in your browser:</p>
-          <p style="word-break: break-all; color: #295F98;">${resetUrl}</p>
-          <p><strong>This link will expire in 1 hour.</strong></p>
+          <p>Your OTP for password reset is: <strong style="font-size: 24px; color: #295F98;">${otp}</strong></p>
+          <p>This OTP will expire in 10 minutes.</p>
           <p>If you didn't request this password reset, please ignore this email.</p>
           <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
           <p style="color: #666; font-size: 12px;">Alumni Portal - GMRIT</p>
@@ -66,21 +70,59 @@ export const forgotPassword = async (req: Request, res: Response) => {
     await sendEmail(mailOptions);
 
     res.status(200).json({ 
-      message: "If the email exists in our system, you will receive a password reset link." 
+      message: "OTP sent successfully to your email",
+      success: true
     });
 
   } catch (error) {
     console.error("Forgot password error:", error);
+    res.status(500).json({ message: "Failed to send OTP email. Please try again." });
+  }
+};
+
+// Verify OTP
+export const verifyOTP = async (req: Request, res: Response) => {
+  const { email, otp } = req.body;
+
+  if (!email || !otp) {
+    return res.status(400).json({ message: "Email and OTP are required" });
+  }
+
+  try {
+    const storedOTPData = otpStore.get(email);
+
+    if (!storedOTPData) {
+      return res.status(400).json({ message: "No OTP found for this email" });
+    }
+
+    // Check if OTP is expired
+    if (new Date() > storedOTPData.expiry) {
+      otpStore.delete(email);
+      return res.status(400).json({ message: "OTP has expired" });
+    }
+
+    // Check if OTP matches
+    if (storedOTPData.otp !== otp) {
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    res.status(200).json({ 
+      message: "OTP verified successfully",
+      success: true
+    });
+
+  } catch (error) {
+    console.error("Verify OTP error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
-// Reset password with token
+// Reset password after OTP verification
 export const resetPassword = async (req: Request, res: Response) => {
-  const { token, newPassword } = req.body;
+  const { email, newPassword } = req.body;
 
-  if (!token || !newPassword) {
-    return res.status(400).json({ message: "Token and new password are required" });
+  if (!email || !newPassword) {
+    return res.status(400).json({ message: "Email and new password are required" });
   }
 
   // Validate password strength
@@ -92,14 +134,20 @@ export const resetPassword = async (req: Request, res: Response) => {
   }
 
   try {
-    // Find user with valid reset token
+    // Check if OTP was verified (still exists in store)
+    const storedOTPData = otpStore.get(email);
+    if (!storedOTPData) {
+      return res.status(400).json({ message: "Please verify OTP first" });
+    }
+
+    // Find user
     const [user] = await db.query(
-      "SELECT * FROM login WHERE reset_token = ? AND reset_token_expiry > NOW()",
-      [token]
+      "SELECT * FROM login WHERE username = ?",
+      [email]
     );
 
     if (!user || (user as any[]).length === 0) {
-      return res.status(400).json({ message: "Invalid or expired reset token" });
+      return res.status(404).json({ message: "User not found" });
     }
 
     const userData = (user as any[])[0];
@@ -107,15 +155,18 @@ export const resetPassword = async (req: Request, res: Response) => {
     // Hash new password
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    // Update password and clear reset token
+    // Update password
     await db.query(
-      "UPDATE login SET password_hash = ?, reset_token = NULL, reset_token_expiry = NULL WHERE alumni_id = ?",
+      "UPDATE login SET password_hash = ? WHERE alumni_id = ?",
       [hashedPassword, userData.alumni_id]
     );
 
+    // Remove OTP from store after successful password reset
+    otpStore.delete(email);
+
     // Send confirmation email
     const mailOptions = {
-      to: userData.username,
+      to: email,
       subject: "Password Reset Successful - Alumni Portal",
       text: `Password Reset Successful\n\nYour password has been successfully reset. You can now login with your new password.\n\nIf you didn't make this change, please contact the administrator immediately.\n\nAlumni Portal - GMRIT`,
       html: `
@@ -140,28 +191,3 @@ export const resetPassword = async (req: Request, res: Response) => {
   }
 };
 
-// Verify reset token (optional - for frontend validation)
-export const verifyResetToken = async (req: Request, res: Response) => {
-  const { token } = req.params;
-
-  if (!token) {
-    return res.status(400).json({ message: "Token is required" });
-  }
-
-  try {
-    const [user] = await db.query(
-      "SELECT alumni_id FROM login WHERE reset_token = ? AND reset_token_expiry > NOW()",
-      [token]
-    );
-
-    if (!user || (user as any[]).length === 0) {
-      return res.status(400).json({ message: "Invalid or expired reset token" });
-    }
-
-    res.status(200).json({ message: "Token is valid" });
-
-  } catch (error) {
-    console.error("Verify token error:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-};

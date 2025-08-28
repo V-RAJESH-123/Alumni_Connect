@@ -59,6 +59,7 @@ import HonouredAlumni from './UI/Honoured Alumni/HonouredAlumni';
 import AddHonouredAlumni from './UI/ADMIN/AddHonouredAlumni';
 import ViewHonouredAlumni from './UI/ADMIN/ViewHonouredAlumni';
 import ResetPassword from './UI/Login/ResetPassword';
+import ForgotPassword from './UI/Login/ForgotPassword';
 import BirthdaysCard from './UI/Home/BirthdaysCard';
 
 
@@ -121,6 +122,7 @@ const App = () => {
 
         {/* Reset password */}
         < Route path="/reset_password" element={<ResetPassword />} />
+        < Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Admin section */}
         <Route path="/Admin/" element={<Admin />}>

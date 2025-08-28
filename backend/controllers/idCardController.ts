@@ -1051,12 +1051,12 @@ const generateIDCardHTML = (alumni: AlumniProfile): string => {
                     <div class="back-content">
                         <div class="contact-section">
                             <div class="contact-field">
-                                <span class="contact-label">Reach:</span>
-                                <span class="contact-value">alumni@gmrit.edu.in</span>
+                                <span class="contact-label">Email:</span>
+                                <span class="contact-value">${alumni.mail_id || 'alumni@gmrit.edu.in'}</span>
                             </div>
                             <div class="contact-field">
-                                <span class="contact-label">Call:</span>
-                                <span class="contact-value">+91-XXXX-XXXXXX</span>
+                                <span class="contact-label">Phone:</span>
+                                <span class="contact-value">${alumni.phone_no || 'Not provided'}</span>
                             </div>
                             <div class="contact-field">
                                 <span class="contact-label">Location:</span>
