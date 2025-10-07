@@ -44,7 +44,7 @@ function Home3() {
               </div>
               <h5 className="text-lg md:text-xl font-bold tracking-tight text-white mb-2">CONTRIBUTIONS</h5>
               <div className='pulse-button border border-2 rounded-full text-center py-1 md:py-2'>
-                <Link to="/donation" className='flex items-center justify-center space-x-2' style={{ width: "120px", margin: "0 auto" }}>
+                <Link to="/contributions" className='flex items-center justify-center space-x-2' style={{ width: "120px", margin: "0 auto" }}>
                   <p className='text-white-100 text-sm md:text-base'>View</p>
                   <svg className="w-4 h-4 md:w-6 md:h-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 12H4m12 0-4 4m4-4-4-4m3-4h2a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-2"/>
